@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natural Gas Trading - MCX India | Live</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-green: #00c853;
+            --primary-red: #ff1744;
+            --dark-bg: #0d1117;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: var(--card-bg) !important;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+        
+        .price-main {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #58a6ff, #a371f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .price-change-up { color: var(--primary-green); }
+        .price-change-down { color: var(--primary-red); }
+        
+        .signal-badge {
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .signal-strong-buy { background: linear-gradient(135deg, #00c853, #69f0ae); color: #000; }
+        .signal-buy { background: #238636; color: #fff; }
+        .signal-neutral { background: #9e6a03; color: #fff; }
+        .signal-sell { background: #da3633; color: #fff; }
+        .signal-strong-sell { background: linear-gradient(135deg, #ff1744, #f85149); color: #fff; }
+        
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary-green);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        .option-card { border-left: 4px solid; }
+        .option-card.ce { border-left-color: var(--primary-green); }
+        .option-card.pe { border-left-color: var(--primary-red); }
+        
+        .stat-box {
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .stat-label { color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; }
+        .stat-value { font-size: 1.25rem; font-weight: 600; }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #238636, #2ea043);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        .btn-primary-custom:hover {
+            background: linear-gradient(135deg, #2ea043, #3fb950);
+            transform: translateY(-2px);
+        }
+        
+        .table-custom { color: var(--text-primary); }
+        .table-custom th { background: rgba(255,255,255,0.05); border: none; }
+        .table-custom td { border-color: var(--border-color); }
+        
+        .input-custom {
+            background: var(--dark-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+        
+        .input-custom:focus {
+            background: var(--dark-bg);
+            border-color: #58a6ff;
+            color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.3);
+        }
+        
+        .reason-item {
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.03);
+            font-size: 0.9rem;
+            border-left: 3px solid;
+        }
+        
+        .reason-bullish { border-left-color: var(--primary-green); }
+        .reason-bearish { border-left-color: var(--primary-red); }
+        .reason-neutral { border-left-color: #9e6a03; }
+        
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .refresh-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            z-index: 1000;
+        }
+        
+        .market-status-open { color: var(--primary-green); }
+        .market-status-closed { color: var(--primary-red); }
+        
+        .strength-bar-container {
+            height: 8px;
+            background: linear-gradient(90deg, #da3633, #9e6a03 50%, #238636);
+            border-radius: 4px;
+            position: relative;
+        }
+        
+        .strength-marker {
+            position: absolute;
+            top: -4px;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="text-center">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+            <p class="mt-3">Fetching live data...</p>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="fas fa-fire me-2" style="color: #f97316;"></i>
+                <strong>NG Trader</strong>
+                <span class="badge bg-warning text-dark ms-2">MCX</span>
+                <span class="live-dot ms-3"></span>
+                <small class="ms-2 text-secondary" id="marketStatus">Loading...</small>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-secondary" id="expiryBadge">
+                    <i class="fas fa-calendar-alt me-1"></i> <span id="daysToExpiry">--</span> DTE
+                </span>
+                <button class="btn btn-primary-custom" onclick="refreshData()">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-md-4">
+        <div class="alert alert-danger d-none" id="errorAlert">
+            <i class="fas fa-exclamation-circle me-2"></i><span id="errorMessage"></span>
+        </div>
+
+        <!-- Main Price Section -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <h6 class="text-secondary mb-0">Natural Gas</h6>
+                                <span class="badge bg-secondary" id="dataSource">Yahoo Finance</span>
+                            </div>
+                            <div class="price-main" id="currentPrice">₹ --</div>
+                            <div class="d-flex align-items-center gap-3 mt-2">
+                                <span class="fs-5" id="priceChange">-- (--)</span>
+                                <span class="text-secondary">USD: $<span id="priceUSD">--</span></span>
+                            </div>
+                            <small class="text-secondary" id="lastUpdate">Last update: --</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="signal-badge signal-neutral" id="signalBadge">LOADING</div>
+                            <div class="mt-3">
+                                <div class="stat-label">Signal Strength</div>
+                                <div class="stat-value" id="signalStrength">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="strength-bar-container">
+                            <div class="strength-marker" id="strengthMarker" style="left: 50%;"></div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <small class="text-danger">Strong Sell</small>
+                            <small class="text-warning">Neutral</small>
+                            <small class="text-success">Strong Buy</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card p-4 h-100">
+                    <h6 class="text-secondary mb-3"><i class="fas fa-crosshairs me-2"></i>Trade Levels</h6>
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <div class="stat-box" style="background: rgba(88, 166, 255, 0.1);">
+                                <div class="stat-label">Entry</div>
+                                <div class="stat-value text-primary" id="entryPrice">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box" style="background: rgba(218, 54, 51, 0.1);">
+                                <div class="stat-label">Stop Loss</div>
+                                <div class="stat-value text-danger" id="stopLoss">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box" style="background: rgba(35, 134, 54, 0.1);">
+                                <div class="stat-label">Target</div>
+                                <div class="stat-value text-success" id="target">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-2">
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-label">Risk:Reward</div>
+                                <div class="stat-value" id="riskReward">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-label">Trend</div>
+                                <div id="trend" style="font-size: 0.85rem; font-weight: 600;">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Options Recommendations -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card option-card ce p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-success">CE</span>
+                            <span id="ceStrike" class="ms-2">--</span> CALL
+                        </h5>
+                        <span class="badge bg-success" id="ceAction">--</span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Entry</div><div class="stat-value text-success">₹<span id="ceEntry">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Target</div><div class="stat-value">₹<span id="ceTarget">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Stop Loss</div><div class="stat-value text-danger">₹<span id="ceSL">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Breakeven</div><div class="stat-value">₹<span id="ceBreakeven">--</span></div></div></div>
+                    </div>
+                    <hr style="border-color: var(--border-color);">
+                    <div class="row text-center g-2">
+                        <div class="col-4"><small class="text-secondary">Max Profit</small><div class="text-success fw-bold">₹<span id="ceMaxProfit">--</span></div></div>
+                        <div class="col-4"><small class="text-secondary">Max Loss</small><div class="text-danger fw-bold">₹<span id="ceMaxLoss">--</span></div></div>
+                        <div class="col-4"><small class="text-secondary">Prob.</small><div class="fw-bold"><span id="ceProb">--</span>%</div></div>
+                    </div>
+                    <div class="mt-3 p-2 rounded text-center" style="background: rgba(35, 134, 54, 0.1);">
+                        <small>Margin: ₹<span id="ceMargin">--</span> | Lot: <span id="ceLotSize">1250</span></small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card option-card pe p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-danger">PE</span>
+                            <span id="peStrike" class="ms-2">--</span> PUT
+                        </h5>
+                        <span class="badge bg-danger" id="peAction">--</span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Entry</div><div class="stat-value text-danger">₹<span id="peEntry">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Target</div><div class="stat-value">₹<span id="peTarget">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Stop Loss</div><div class="stat-value text-success">₹<span id="peSL">--</span></div></div></div>
+                        <div class="col-6"><div class="stat-box"><div class="stat-label">Breakeven</div><div class="stat-value">₹<span id="peBreakeven">--</span></div></div></div>
+                    </div>
+                    <hr style="border-color: var(--border-color);">
+                    <div class="row text-center g-2">
+                        <div class="col-4"><small class="text-secondary">Max Profit</small><div class="text-success fw-bold">₹<span id="peMaxProfit">--</span></div></div>
+                        <div class="col-4"><small class="text-secondary">Max Loss</small><div class="text-danger fw-bold">₹<span id="peMaxLoss">--</span></div></div>
+                        <div class="col-4"><small class="text-secondary">Prob.</small><div class="fw-bold"><span id="peProb">--</span>%</div></div>
+                    </div>
+                    <div class="mt-3 p-2 rounded text-center" style="background: rgba(218, 54, 51, 0.1);">
+                        <small>Margin: ₹<span id="peMargin">--</span> | Lot: <span id="peLotSize">1250</span></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Strike Calculator -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="card p-4">
+                    <h5 class="mb-3"><i class="fas fa-calculator me-2"></i>Custom Strike Calculator</h5>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3 col-6">
+                            <label class="form-label text-secondary small">Strike Price (₹)</label>
+                            <input type="number" class="form-control input-custom" id="customStrike" placeholder="e.g., 250" step="5">
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <label class="form-label text-secondary small">Option Type</label>
+                            <select class="form-control input-custom" id="optionType">
+                                <option value="CE">CALL (CE)</option>
+                                <option value="PE">PUT (PE)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <label class="form-label text-secondary small">IV %</label>
+                            <input type="number" class="form-control input-custom" id="customIV" value="35" step="1">
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <button class="btn btn-primary-custom w-100" onclick="calculateCustomOption()">
+                                <i class="fas fa-chart-line me-2"></i>Calculate
+                            </button>
+                        </div>
+                    </div>
+                    <div id="customOptionResult" class="mt-3" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strike Table & Indicators -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="card p-4">
+                    <h5 class="mb-3"><i class="fas fa-table me-2"></i>Option Chain</h5>
+                    <div class="table-responsive">
+                        <table class="table table-custom text-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th>CE ₹</th>
+                                    <th>Δ</th>
+                                    <th>Strike</th>
+                                    <th>Δ</th>
+                                    <th>PE ₹</th>
+                                </tr>
+                            </thead>
+                            <tbody id="strikeTableBody">
+                                <tr><td colspan="5" class="py-4">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card p-4 mb-4">
+                    <h5 class="mb-3"><i class="fas fa-chart-bar me-2"></i>Indicators</h5>
+                    <div class="row g-2" id="indicatorsContainer">
+                        <div class="col-12 text-center py-3">Loading...</div>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <h5 class="mb-3"><i class="fas fa-list-check me-2"></i>Analysis</h5>
+                    <div id="reasonsContainer" style="max-height: 200px; overflow-y: auto;">
+                        <div class="text-center py-3 text-secondary">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backtest -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Backtest (1 Year)</h5>
+                        <button class="btn btn-outline-light btn-sm" onclick="runBacktest()" id="backtestBtn">
+                            <i class="fas fa-play me-2"></i>Run
+                        </button>
+                    </div>
+                    <div class="row g-3" id="backtestResults">
+                        <div class="col-12 text-center py-3 text-secondary">Click "Run" to see results</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="alert" style="background: rgba(158, 106, 3, 0.1); border: 1px solid rgba(158, 106, 3, 0.3); color: #e3b341;">
+            <strong><i class="fas fa-exclamation-triangle me-2"></i>Disclaimer:</strong>
+            This tool is for <strong>educational purposes only</strong>. Trading involves substantial risk. 
+            Prices shown are derived from international markets and may differ from actual MCX prices. 
+            Always verify with your broker. <strong>Past performance ≠ future results.</strong>
+        </div>
+    </div>
+
+    <div class="refresh-indicator">
+        <div class="d-flex align-items-center gap-2">
+            <span class="live-dot"></span>
+            <small>Auto-refresh: <span id="countdown">30</span>s</small>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentSignal = null;
+        let refreshTimer = 30;
+        
+        const fmt = (n, d=2) => n != null && !isNaN(n) ? parseFloat(n).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d}) : '--';
+        
+        const showLoading = show => document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+        const showError = msg => { document.getElementById('errorMessage').textContent = msg; document.getElementById('errorAlert').classList.remove('d-none'); setTimeout(() => document.getElementById('errorAlert').classList.add('d-none'), 8000); };
+        
+        function updateSignal(type) {
+            const el = document.getElementById('signalBadge');
+            const map = {
+                'STRONG_BUY': ['signal-strong-buy', '🚀 STRONG BUY'],
+                'BUY': ['signal-buy', '📈 BUY'],
+                'NEUTRAL': ['signal-neutral', '➖ NEUTRAL'],
+                'SELL': ['signal-sell', '📉 SELL'],
+                'STRONG_SELL': ['signal-strong-sell', '💣 STRONG SELL']
+            };
+            const [cls, txt] = map[type] || map['NEUTRAL'];
+            el.className = 'signal-badge ' + cls;
+            el.textContent = txt;
+        }
+        
+        async function refreshData() {
+            showLoading(true);
+            try {
+                const res = await fetch('/api/signal');
+                const data = await res.json();
+                
+                if (data.error) { showError(data.error); showLoading(false); return; }
+                
+                currentSignal = data;
+                
+                // Update price
+                const priceInr = data.current_price_inr || data.current_price * 8.3;
+                document.getElementById('currentPrice').textContent = '₹ ' + fmt(priceInr);
+                document.getElementById('priceUSD').textContent = fmt(data.current_price, 4);
+                document.getElementById('lastUpdate').textContent = 'Updated: ' + data.timestamp;
+                document.getElementById('marketStatus').textContent = data.market_status || 'Unknown';
+                document.getElementById('marketStatus').className = data.market_status?.includes('Open') ? 'market-status-open' : 'market-status-closed';
+                document.getElementById('dataSource').textContent = data.data_source || 'Yahoo Finance';
+                
+                // Signal
+                updateSignal(data.signal_type);
+                document.getElementById('signalStrength').textContent = data.signal_strength + '/100';
+                document.getElementById('strengthMarker').style.left = data.signal_strength + '%';
+                document.getElementById('daysToExpiry').textContent = data.days_to_expiry;
+                
+                // Levels
+                document.getElementById('entryPrice').textContent = '₹' + fmt(data.entry_price);
+                document.getElementById('stopLoss').textContent = '₹' + fmt(data.stop_loss);
+                document.getElementById('target').textContent = '₹' + fmt(data.target_2);
+                document.getElementById('riskReward').textContent = '1:' + data.risk_reward;
+                document.getElementById('trend').textContent = data.trend;
+                
+                // CE
+                const ce = data.ce_recommendation;
+                document.getElementById('ceStrike').textContent = ce.strike_price;
+                document.getElementById('ceAction').textContent = ce.action;
+                document.getElementById('ceEntry').textContent = fmt(ce.entry_price);
+                document.getElementById('ceTarget').textContent = fmt(ce.target_price);
+                document.getElementById('ceSL').textContent = fmt(ce.stop_loss);
+                document.getElementById('ceBreakeven').textContent = fmt(ce.breakeven);
+                document.getElementById('ceMaxProfit').textContent = fmt(ce.max_profit, 0);
+                document.getElementById('ceMaxLoss').textContent = fmt(ce.max_loss, 0);
+                document.getElementById('ceProb').textContent = fmt(ce.probability_of_profit, 1);
+                document.getElementById('ceMargin').textContent = fmt(ce.margin_required, 0);
+                
+                // PE
+                const pe = data.pe_recommendation;
+                document.getElementById('peStrike').textContent = pe.strike_price;
+                document.getElementById('peAction').textContent = pe.action;
+                document.getElementById('peEntry').textContent = fmt(pe.entry_price);
+                document.getElementById('peTarget').textContent = fmt(pe.target_price);
+                document.getElementById('peSL').textContent = fmt(pe.stop_loss);
+                document.getElementById('peBreakeven').textContent = fmt(pe.breakeven);
+                document.getElementById('peMaxProfit').textContent = fmt(pe.max_profit, 0);
+                document.getElementById('peMaxLoss').textContent = fmt(pe.max_loss, 0);
+                document.getElementById('peProb').textContent = fmt(pe.probability_of_profit, 1);
+                document.getElementById('peMargin').textContent = fmt(pe.margin_required, 0);
+                
+                // Indicators
+                const indEl = document.getElementById('indicatorsContainer');
+                const inds = [
+                    ['RSI', data.indicators.rsi, v => v > 70 ? 'text-danger' : v < 30 ? 'text-success' : ''],
+                    ['ADX', data.indicators.adx, () => ''],
+                    ['MACD', data.indicators.macd, () => ''],
+                    ['Supertrend', data.indicators.supertrend_direction, v => v === 'BULLISH' ? 'text-success' : 'text-danger']
+                ];
+                indEl.innerHTML = inds.map(([l, v, c]) => `<div class="col-6"><div class="stat-box"><div class="stat-label">${l}</div><div class="stat-value ${c(v)}" style="font-size:1rem;">${typeof v === 'number' ? fmt(v, 2) : v}</div></div></div>`).join('');
+                
+                // Reasons
+                const reasonsEl = document.getElementById('reasonsContainer');
+                reasonsEl.innerHTML = data.reasoning.map(r => `<div class="reason-item ${r.includes('✅') ? 'reason-bullish' : r.includes('❌') ? 'reason-bearish' : 'reason-neutral'}">${r}</div>`).join('');
+                
+                // Strikes
+                const strikesRes = await fetch('/api/strikes');
+                const strikesData = await strikesRes.json();
+                if (!strikesData.error) {
+                    const tbody = document.getElementById('strikeTableBody');
+                    tbody.innerHTML = strikesData.strikes.map(s => {
+                        const isATM = s.moneyness === 'ATM';
+                        return `<tr style="${isATM ? 'background:rgba(88,166,255,0.1);' : ''}">
+                            <td class="text-success">${fmt(s.ce_price)}</td>
+                            <td>${fmt(s.ce_delta, 2)}</td>
+                            <td><strong>${s.strike}</strong>${isATM ? ' <span class="badge bg-primary">ATM</span>' : ''}</td>
+                            <td>${fmt(s.pe_delta, 2)}</td>
+                            <td class="text-danger">${fmt(s.pe_price)}</td>
+                        </tr>`;
+                    }).join('');
+                }
+                
+                refreshTimer = 30;
+            } catch (e) {
+                console.error(e);
+                showError('Failed to fetch data. Retrying...');
+            }
+            showLoading(false);
+        }
+        
+        async function calculateCustomOption() {
+            const strike = document.getElementById('customStrike').value;
+            if (!strike) { alert('Enter strike price'); return; }
+            
+            const type = document.getElementById('optionType').value;
+            const iv = document.getElementById('customIV').value || 35;
+            const spot = currentSignal?.current_price_inr || currentSignal?.current_price * 8.3 || 250;
+            
+            showLoading(true);
+            try {
+                const res = await fetch(`/api/calculate_option?spot=${spot}&strike=${strike}&type=${type}&iv=${iv}`);
+                const data = await res.json();
+                
+                if (data.error) { showError(data.error); return; }
+                
+                const isBuy = (type === 'CE' && currentSignal?.signal_strength >= 50) || (type === 'PE' && currentSignal?.signal_strength < 50);
+                
+                document.getElementById('customOptionResult').style.display = 'block';
+                document.getElementById('customOptionResult').innerHTML = `
+                    <div class="card p-3" style="background:rgba(255,255,255,0.03);">
+                        <h6><span class="badge ${type === 'CE' ? 'bg-success' : 'bg-danger'}">${type}</span> ${strike} Analysis 
+                            <span class="badge ${isBuy ? 'bg-success' : 'bg-warning'}">${isBuy ? 'BUY' : 'SELL'}</span>
+                        </h6>
+                        <div class="row g-2 mt-2">
+                            <div class="col-3"><div class="stat-box"><div class="stat-label">Premium</div><div class="stat-value">₹${fmt(data.price)}</div></div></div>
+                            <div class="col-3"><div class="stat-box"><div class="stat-label">Delta</div><div class="stat-value">${fmt(data.delta, 3)}</div></div></div>
+                            <div class="col-3"><div class="stat-box"><div class="stat-label">Prob ITM</div><div class="stat-value">${fmt(data.prob_itm)}%</div></div></div>
+                            <div class="col-3"><div class="stat-box"><div class="stat-label">Margin</div><div class="stat-value">₹${fmt(data.margin_required, 0)}</div></div></div>
+                        </div>
+                    </div>`;
+            } catch (e) { showError('Calculation failed'); }
+            showLoading(false);
+        }
+        
+        async function runBacktest() {
+            const btn = document.getElementById('backtestBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Running...';
+            
+            try {
+                const res = await fetch('/api/backtest');
+                const data = await res.json();
+                
+                document.getElementById('backtestResults').innerHTML = `
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Trades</div><div class="stat-value">${data.total_trades}</div></div></div>
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Won</div><div class="stat-value text-success">${data.winning_trades}</div></div></div>
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Lost</div><div class="stat-value text-danger">${data.losing_trades}</div></div></div>
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Win Rate</div><div class="stat-value ${data.win_rate >= 50 ? 'text-success' : 'text-danger'}">${data.win_rate}%</div></div></div>
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Return</div><div class="stat-value ${data.return_pct >= 0 ? 'text-success' : 'text-danger'}">${data.return_pct}%</div></div></div>
+                    <div class="col-2"><div class="stat-box"><div class="stat-label">Max DD</div><div class="stat-value text-warning">${data.max_drawdown}%</div></div></div>
+                `;
+            } catch (e) { showError('Backtest failed'); }
+            
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-play me-2"></i>Run';
+        }
+        
+        setInterval(() => {
+            refreshTimer--;
+            document.getElementById('countdown').textContent = refreshTimer;
+            if (refreshTimer <= 0) refreshData();
+        }, 1000);
+        
+        refreshData();
+    </script>
+</body>
+</html>
